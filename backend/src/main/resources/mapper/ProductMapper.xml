@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.price.product.ProductMapper">
+
+  <resultMap id="product" type="com.example.price.product.Product">
+    <constructor>
+      <arg column="product_id" javaType="string"/>
+      <arg column="product_name" javaType="string"/>
+      <arg column="category" javaType="string"/>
+      <arg column="price" javaType="_long"/>
+      <arg column="version" javaType="_int"/>
+    </constructor>
+  </resultMap>
+
+  <select id="search" resultMap="product">
+    SELECT product_id, product_name, category, price, version
+      FROM product
+    <where>
+      <if test="productName != null and productName != ''">
+        AND product_name LIKE CONCAT('%', #{productName}, '%')
+      </if>
+      <if test="category != null and category != ''">
+        AND category = #{category}
+      </if>
+    </where>
+     ORDER BY product_id
+    <if test="limit > 0">LIMIT #{limit}</if>
+  </select>
+
+  <!-- Current state of the requested products, used for existence check and change identification. -->
+  <select id="findByIds" resultMap="product">
+    SELECT product_id, product_name, category, price, version
+      FROM product
+     WHERE product_id IN
+    <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+  </select>
+
+  <!-- The ONLY price UPDATE statement; shared by every save strategy. -->
+  <update id="updatePrice">
+    UPDATE product
+       SET price = #{price}, version = version + 1, updated_at = CURRENT_TIMESTAMP(3)
+     WHERE product_id = #{productId}
+       AND version = #{version}
+  </update>
+
+  <insert id="insertSaveRequest">
+    INSERT INTO save_request (request_id, strategy, updated_rows, payload_hash)
+    VALUES (#{requestId}, #{strategy}, #{updatedRows}, #{payloadHash})
+  </insert>
+
+  <!-- Plain (consistent) read, used before inserting the key. A locking read here would take gap locks
+       in REPEATABLE READ and can deadlock with concurrent inserts of other keys. -->
+  <select id="findSaveRequest" resultType="com.example.price.product.SaveRequestRecord">
+    SELECT request_id AS requestId, strategy, updated_rows AS updatedRows, payload_hash AS payloadHash
+      FROM save_request
+     WHERE request_id = #{requestId}
+  </select>
+
+  <!-- Locking read: waits for an in-flight transaction that inserted the same key, so the answer is final. -->
+  <select id="findSaveRequestLocked" resultType="com.example.price.product.SaveRequestRecord">
+    SELECT request_id AS requestId, strategy, updated_rows AS updatedRows, payload_hash AS payloadHash
+      FROM save_request
+     WHERE request_id = #{requestId}
+       FOR SHARE
+  </select>
+</mapper>

@@ -1,0 +1,26 @@
+# build
+backend/target/
+**/target/
+*.class
+# IDE
+.idea/
+.vscode/
+*.iml
+# local secrets / licenses
+*.env
+.env*
+**/NexacroN_server_license.xml
+**/*license*.xml
+# Nexacro Studio generated output
+frontend/**/_resource_/
+frontend/**/_extlib_/
+frontend/**/*.xfdl.js
+frontend/**/*.xadl.js
+frontend/**/_generate_/
+# benchmark scratch
+benchmark/tmp/
+# local agent settings
+.claude/settings.local.json
+benchmark/*.log
+__pycache__/
+frontend/nexacro-project/

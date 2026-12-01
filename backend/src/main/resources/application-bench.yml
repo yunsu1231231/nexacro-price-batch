@@ -1,0 +1,7 @@
+price:
+  fault-injection:
+    enabled: true
+logging:
+  level:
+    root: WARN
+    com.example.price: WARN

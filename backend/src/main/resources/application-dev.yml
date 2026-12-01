@@ -1,0 +1,3 @@
+price:
+  fault-injection:
+    enabled: true

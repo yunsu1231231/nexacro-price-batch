@@ -1,0 +1,788 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FDL version="2.1">
+  <Form id="frmPriceBatch" width="1280" height="760" titletext="상품가격 일괄 변경" onload="form_onload" onbeforeclose="form_onbeforeclose">
+    <Layouts>
+      <Layout height="760" width="1280">
+        <!-- ============================== 검색 조건 (BR-01) -->
+        <Static id="stcName" taborder="0" text="상품명" left="10" top="10" width="50" height="26"/>
+        <Edit id="edtName" taborder="1" left="60" top="10" width="160" height="26"/>
+        <Static id="stcCategory" taborder="2" text="카테고리" left="232" top="10" width="60" height="26"/>
+        <Combo id="cboCategory" taborder="3" left="292" top="10" width="120" height="26" innerdataset="ds_category" codecolumn="code" datacolumn="name"/>
+        <Button id="btnSearch" taborder="4" text="조회" left="420" top="10" width="70" height="26" onclick="btnSearch_onclick"/>
+
+        <Static id="stcCount" taborder="5" text="변경 0건" left="510" top="10" width="200" height="26"/>
+        <Button id="btnCancel" taborder="6" text="변경 취소" left="1020" top="10" width="80" height="26" onclick="btnCancel_onclick"/>
+        <Button id="btnSave" taborder="7" text="저장" left="1110" top="10" width="80" height="26" onclick="btnSave_onclick"/>
+        <Button id="btnDiag" taborder="8" text="상태 진단" left="1196" top="10" width="74" height="26" onclick="btnDiag_onclick"/>
+
+        <!-- ============================== 개발/테스트 전용 옵션 (SPEC §3: 비교 전략 선택, 강제 오류) -->
+        <Static id="stcDev" taborder="9" text="[개발/테스트 전용] 저장 전략" left="10" top="44" width="170" height="26"/>
+        <Combo id="cboStrategy" taborder="10" left="180" top="44" width="190" height="26" innerdataset="ds_strategy" codecolumn="code" datacolumn="name"/>
+        <Static id="stcFailAt" taborder="11" text="N번째 UPDATE 후 강제실패" left="380" top="44" width="160" height="26"/>
+        <Edit id="edtFailAt" taborder="12" left="540" top="44" width="50" height="26"/>
+        <CheckBox id="chkDrop" taborder="13" text="커밋 후 응답 유실" left="600" top="44" width="140" height="26"/>
+        <CheckBox id="chkSkipClient" taborder="14" text="클라이언트 검증 생략" left="745" top="44" width="150" height="26"/>
+        <Button id="btnStatus" taborder="15" text="저장 상태 확인" left="900" top="44" width="110" height="26" onclick="btnStatus_onclick"/>
+
+        <!-- ============================== 상품 Grid (BR-02) -->
+        <Grid id="grdProduct" taborder="16" left="10" top="78" width="1260" height="400" binddataset="ds_product" autofittype="col" autoenter="select">
+          <Formats>
+            <Format id="default">
+              <Columns>
+                <Column size="70"/>
+                <Column size="80"/>
+                <Column size="100"/>
+                <Column size="260"/>
+                <Column size="100"/>
+                <Column size="110"/>
+                <Column size="110"/>
+                <Column size="60"/>
+              </Columns>
+              <Rows>
+                <Row size="28" band="head"/>
+                <Row size="26"/>
+              </Rows>
+              <Band id="head">
+                <Cell text="변경 상태"/>
+                <Cell col="1" text="직접비교"/>
+                <Cell col="2" text="상품코드"/>
+                <Cell col="3" text="상품명"/>
+                <Cell col="4" text="카테고리"/>
+                <Cell col="5" text="기존 가격"/>
+                <Cell col="6" text="수정 가격"/>
+                <Cell col="7" text="버전"/>
+              </Band>
+              <Band id="body">
+                <Cell text="expr:comp.parent.fn_rowState(currow)"/>
+                <Cell col="1" text="expr:comp.parent.fn_directState(currow)"/>
+                <Cell col="2" text="bind:productId"/>
+                <Cell col="3" text="bind:productName"/>
+                <Cell col="4" text="bind:category"/>
+                <Cell col="5" text="bind:orgPrice" displaytype="number"/>
+                <Cell col="6" text="bind:price" displaytype="number" edittype="normal"/>
+                <Cell col="7" text="bind:version"/>
+              </Band>
+            </Format>
+          </Formats>
+        </Grid>
+
+        <TextArea id="txtMsg" taborder="17" left="10" top="484" width="760" height="110" readonly="true"/>
+
+        <!-- ============================== 화면 측정 (SPEC §6: 서버 단독 벤치마크와 분리) -->
+        <Static id="stcExp" taborder="18" text="화면 측정: 시나리오" left="780" top="484" width="120" height="26"/>
+        <Combo id="cboScenario" taborder="19" left="900" top="484" width="190" height="26" innerdataset="ds_scenario" codecolumn="code" datacolumn="name"/>
+        <Static id="stcRuns" taborder="20" text="반복" left="1096" top="484" width="34" height="26"/>
+        <Edit id="edtRuns" taborder="21" left="1130" top="484" width="40" height="26" value="30"/>
+        <Button id="btnExperiment" taborder="22" text="측정 실행" left="1176" top="484" width="94" height="26" onclick="btnExperiment_onclick"/>
+        <Button id="btnUpload" taborder="23" text="측정결과 서버 저장" left="1130" top="516" width="140" height="26" onclick="btnUpload_onclick"/>
+        <Static id="stcExpState" taborder="24" text="" left="780" top="516" width="340" height="26"/>
+        <Grid id="grdMeasure" taborder="25" left="10" top="600" width="1260" height="150" binddataset="ds_measure" autofittype="col">
+          <Formats>
+            <Format id="default">
+              <Columns>
+                <Column size="60"/><Column size="60"/><Column size="90"/><Column size="60"/><Column size="60"/>
+                <Column size="60"/><Column size="70"/><Column size="90"/><Column size="80"/><Column size="60"/><Column size="60"/><Column size="200"/>
+              </Columns>
+              <Rows><Row size="24" band="head"/><Row size="22"/></Rows>
+              <Band id="head">
+                <Cell text="시나리오"/><Cell col="1" text="반복"/><Cell col="2" text="전략"/><Cell col="3" text="조회"/><Cell col="4" text="수정"/>
+                <Cell col="5" text="요청수"/><Cell col="6" text="레코드"/><Cell col="7" text="Body(서버)"/><Cell col="8" text="저장 ms"/>
+                <Cell col="9" text="UPDATE"/><Cell col="10" text="성공"/><Cell col="11" text="비고"/>
+              </Band>
+              <Band id="body">
+                <Cell text="bind:scenario"/><Cell col="1" text="bind:iteration"/><Cell col="2" text="bind:strategy"/><Cell col="3" text="bind:loaded_rows"/>
+                <Cell col="4" text="bind:modified_rows"/><Cell col="5" text="bind:http_requests"/><Cell col="6" text="bind:records_sent"/>
+                <Cell col="7" text="bind:body_bytes_server"/><Cell col="8" text="bind:total_ms"/><Cell col="9" text="bind:sql_update"/>
+                <Cell col="10" text="bind:success"/><Cell col="11" text="bind:error"/>
+              </Band>
+            </Format>
+          </Formats>
+        </Grid>
+      </Layout>
+    </Layouts>
+
+    <Objects>
+      <Dataset id="ds_product" oncolumnchanged="ds_product_oncolumnchanged">
+        <ColumnInfo>
+          <Column id="productId" type="STRING" size="20"/>
+          <Column id="productName" type="STRING" size="100"/>
+          <Column id="category" type="STRING" size="30"/>
+          <Column id="orgPrice" type="BIGDECIMAL" size="16"/>
+          <Column id="price" type="BIGDECIMAL" size="16"/>
+          <Column id="version" type="INT" size="10"/>
+        </ColumnInfo>
+      </Dataset>
+      <!-- Baseline A: one row at a time, same columns as ds_product -->
+      <Dataset id="ds_single">
+        <ColumnInfo>
+          <Column id="productId" type="STRING" size="20"/>
+          <Column id="productName" type="STRING" size="100"/>
+          <Column id="category" type="STRING" size="30"/>
+          <Column id="orgPrice" type="BIGDECIMAL" size="16"/>
+          <Column id="price" type="BIGDECIMAL" size="16"/>
+          <Column id="version" type="INT" size="10"/>
+        </ColumnInfo>
+      </Dataset>
+      <Dataset id="ds_result"/>
+      <Dataset id="ds_status"/>
+      <Dataset id="ds_error"/>
+      <Dataset id="ds_dummy"/>
+      <Dataset id="ds_category">
+        <ColumnInfo>
+          <Column id="code" type="STRING" size="30"/>
+          <Column id="name" type="STRING" size="30"/>
+        </ColumnInfo>
+        <Rows>
+          <Row><Col id="code"></Col><Col id="name">전체</Col></Row>
+          <Row><Col id="code">신선식품</Col><Col id="name">신선식품</Col></Row>
+          <Row><Col id="code">가공식품</Col><Col id="name">가공식품</Col></Row>
+          <Row><Col id="code">음료</Col><Col id="name">음료</Col></Row>
+          <Row><Col id="code">생활용품</Col><Col id="name">생활용품</Col></Row>
+          <Row><Col id="code">뷰티</Col><Col id="name">뷰티</Col></Row>
+        </Rows>
+      </Dataset>
+      <Dataset id="ds_strategy">
+        <ColumnInfo>
+          <Column id="code" type="STRING" size="10"/>
+          <Column id="name" type="STRING" size="40"/>
+        </ColumnInfo>
+        <Rows>
+          <Row><Col id="code">CHANGED</Col><Col id="name">Improved (변경 행만)</Col></Row>
+          <Row><Col id="code">ALL</Col><Col id="name">Baseline B (전체 전송)</Col></Row>
+          <Row><Col id="code">SINGLE</Col><Col id="name">Baseline A (건별 요청)</Col></Row>
+        </Rows>
+      </Dataset>
+      <Dataset id="ds_scenario">
+        <ColumnInfo>
+          <Column id="code" type="STRING" size="4"/>
+          <Column id="name" type="STRING" size="40"/>
+          <Column id="n" type="INT" size="10"/>
+          <Column id="k" type="INT" size="10"/>
+        </ColumnInfo>
+        <Rows>
+          <Row><Col id="code">S1</Col><Col id="name">S1 100건 중 10건</Col><Col id="n">100</Col><Col id="k">10</Col></Row>
+          <Row><Col id="code">S2</Col><Col id="name">S2 1,000건 중 10건</Col><Col id="n">1000</Col><Col id="k">10</Col></Row>
+          <Row><Col id="code">S3</Col><Col id="name">S3 1,000건 중 100건</Col><Col id="n">1000</Col><Col id="k">100</Col></Row>
+          <Row><Col id="code">S4</Col><Col id="name">S4 10,000건 중 100건</Col><Col id="n">10000</Col><Col id="k">100</Col></Row>
+          <Row><Col id="code">S5</Col><Col id="name">S5 10,000건 중 1,000건</Col><Col id="n">10000</Col><Col id="k">1000</Col></Row>
+          <Row><Col id="code">S6</Col><Col id="name">S6 1,000건 중 1,000건</Col><Col id="n">1000</Col><Col id="k">1000</Col></Row>
+        </Rows>
+      </Dataset>
+      <Dataset id="ds_measure">
+        <ColumnInfo>
+          <Column id="run_id" type="STRING" size="30"/>
+          <Column id="scenario" type="STRING" size="4"/>
+          <Column id="loaded_rows" type="INT" size="10"/>
+          <Column id="modified_rows" type="INT" size="10"/>
+          <Column id="strategy" type="STRING" size="12"/>
+          <Column id="phase" type="STRING" size="10"/>
+          <Column id="iteration" type="INT" size="10"/>
+          <Column id="order_in_round" type="INT" size="10"/>
+          <Column id="success" type="INT" size="1"/>
+          <Column id="error" type="STRING" size="200"/>
+          <Column id="http_requests" type="INT" size="10"/>
+          <Column id="records_sent" type="INT" size="10"/>
+          <Column id="body_bytes_server" type="INT" size="10"/>
+          <Column id="total_ms" type="FLOAT" size="10"/>
+          <Column id="server_ms_sum" type="FLOAT" size="10"/>
+          <Column id="sql_select" type="INT" size="10"/>
+          <Column id="sql_update" type="INT" size="10"/>
+          <Column id="sql_insert" type="INT" size="10"/>
+          <Column id="updated_rows" type="INT" size="10"/>
+        </ColumnInfo>
+      </Dataset>
+    </Objects>
+
+    <Script type="xscript5.1"><![CDATA[
+/*
+ * 상품가격 일괄 변경 화면.
+ * - 저장 전략 3종(SPEC 4.1): SINGLE(Baseline A) / ALL(Baseline B) / CHANGED(Improved)
+ * - 실패 처리(SPEC 4.3, ADR-004): ErrorMsg 의 "TX=<state>|" 접두어로 서버가 롤백을 확신하는지 판별
+ * - 런타임 동작 중 공식 문서로 확인하지 못한 부분은 docs/TEST_REPORT.md 의 "화면 수동 검증" 항목으로 확인한다.
+ * Nexacro xscript: ES5 문법만 사용한다.
+ */
+var SVC = "svc::api/";
+var MAX_PRICE = 100000000;
+
+this.fv_saving = false;      // BR-07 중복 저장 방지
+/*
+ * 멱등성 키 수명 (ADR-004): 첫 저장 시도 때 만들고, 성공이 확정되거나 재조회에 성공하거나 서버가 KEY_REUSED(-104)를
+ * 답할 때만 버린다. 서버가 키와 함께 요청 내용 지문을 저장하므로, 같은 키로 다른 내용을 보내면 "이미 반영됨"으로
+ * 오인되지 않고 거부된다. 따라서 실패 후 값을 고쳐 재시도해도 안전하다.
+ */
+this.fv_requestId = null;
+this.fv_unknown = false;     // 마지막 저장 결과가 불확실한지
+this.fv_unknownKey = null;   // 상태 확인 대상 키 (불확실한 요청의 실제 키)
+this.fv_unknownSingle = null;// Baseline A 에서 불확실한 1건 {id, price}
+this.fv_savedIds = {};       // Baseline A: 개별 커밋된 상품 -> 커밋된 가격 (재수정 감지용)
+this.fv_ctx = null;          // 진행 중 저장 컨텍스트
+this.fv_exp = null;          // 진행 중 화면 측정 컨텍스트
+this.fv_cond = { name: "", category: "" };
+
+this.form_onload = function (obj, e)
+{
+    this.cboCategory.set_index(0);
+    this.cboStrategy.set_value("CHANGED");
+    this.cboScenario.set_value("S2");
+    this.fn_search(true);
+};
+
+/* ============================================================ 상태 계산 */
+
+/** Dataset 내장 상태(RowType + getOrgColumn) 기반. 원래 값으로 되돌린 행은 "원복"으로 구분한다. */
+this.fn_isRealChange = function (row)
+{
+    var ds = this.ds_product, id = ds.getColumn(row, "productId");
+    if (this.fv_savedIds.hasOwnProperty(id)) return String(ds.getColumn(row, "price")) != this.fv_savedIds[id];
+    if (ds.getRowType(row) != Dataset.ROWTYPE_UPDATE) return false;
+    return String(ds.getColumn(row, "price")) != String(ds.getOrgColumn(row, "price"));
+};
+
+this.fn_rowState = function (row)
+{
+    var ds = this.ds_product;
+    if (this.fv_savedIds.hasOwnProperty(ds.getColumn(row, "productId"))) return this.fn_isRealChange(row) ? "수정" : "반영됨(개별)";
+    if (ds.getRowType(row) != Dataset.ROWTYPE_UPDATE) return "";
+    return this.fn_isRealChange(row) ? "수정" : "원복";
+};
+
+/** 직접 상태 관리 방식: 서버가 준 조회 시점 가격(orgPrice)과 비교. 내장 방식과의 비교용 표시. */
+this.fn_directState = function (row)
+{
+    var ds = this.ds_product;
+    return String(ds.getColumn(row, "price")) != String(ds.getColumn(row, "orgPrice")) ? "다름" : "";
+};
+
+this.fn_changedRows = function ()
+{
+    var rows = [];
+    for (var i = 0; i < this.ds_product.getRowCount(); i++) {
+        if (this.fn_isRealChange(i)) rows.push(i);
+    }
+    return rows;
+};
+
+this.fn_hasUnsaved = function ()
+{
+    return this.fn_changedRows().length > 0 || this.fv_unknown;
+};
+
+this.fn_refreshCount = function ()
+{
+    var n = this.fn_changedRows().length;
+    var saved = 0;
+    for (var k in this.fv_savedIds) if (this.fv_savedIds.hasOwnProperty(k)) saved++;
+    this.stcCount.set_text("변경 " + n + "건" + (saved > 0 ? " / 개별 반영 " + saved + "건" : "") + (this.fv_unknown ? " / 저장 불확실" : ""));
+};
+
+this.ds_product_oncolumnchanged = function (obj, e)
+{
+    if (this.fv_exp == null) this.fn_refreshCount();  // 측정 중에는 화면 갱신 비용 제외
+};
+
+/** CheckBox 값 정규화 (truevalue 설정에 따라 true / "1" / "true" 일 수 있음) */
+this.fn_checked = function (chk)
+{
+    var v = chk.value;
+    return v === true || v == "1" || v == "true";
+};
+
+this.fn_msg = function (s)
+{
+    this.txtMsg.set_value(s);
+};
+
+/* ============================================================ 조회 (BR-01, BR-06) */
+
+this.btnSearch_onclick = function (obj, e)
+{
+    if (this.fv_exp) return;
+    this.fn_search(false);
+};
+
+this.fn_search = function (force, afterSave)
+{
+    if (this.fv_saving) return;
+    if (!force && this.fn_hasUnsaved()) {
+        var msg = this.fv_unknown
+            ? "마지막 저장의 반영 여부가 확인되지 않았습니다. 재조회하면 화면의 수정값이 사라집니다. 계속할까요?"
+            : "저장하지 않은 변경 " + this.fn_changedRows().length + "건이 있습니다. 재조회하면 변경 내용이 사라집니다. 계속할까요?";
+        if (!this.confirm(msg)) return;
+    }
+    if (!afterSave) {
+        this.fv_cond.name = this.edtName.value || "";
+        this.fv_cond.category = this.cboCategory.value || "";
+    }
+    // 상태 초기화는 조회 성공 콜백에서 한다 (조회 실패 시 불확실 키를 잃지 않도록)
+    this.transaction("search", SVC + "products/search", "", "ds_product=ds_product",
+        "productName=" + nexacro.wrapQuote(this.fv_cond.name) + " category=" + nexacro.wrapQuote(this.fv_cond.category),
+        "fn_callback");
+};
+
+/* ============================================================ 변경 취소 (BR-06) */
+
+this.btnCancel_onclick = function (obj, e)
+{
+    if (this.fv_saving || this.fv_exp) return;
+    var n = this.fn_changedRows().length;
+    if (n == 0 && !this.fv_unknown) { this.fn_msg("취소할 변경 사항이 없습니다."); return; }
+    if (!this.confirm("변경 " + n + "건을 취소하고 조회 시점 값으로 되돌립니다. 계속할까요?")) return;
+    var partial = false;
+    for (var k in this.fv_savedIds) if (this.fv_savedIds.hasOwnProperty(k)) partial = true;
+    if (partial || this.fv_unknown) {
+        // DB가 이미 일부 바뀌었거나 불확실하면 로컬 복원은 DB와 어긋난다 -> 재조회
+        this.fn_search(true, true);
+        return;
+    }
+    this.ds_product.reset();
+    this.fn_refreshCount();
+    this.fn_msg("변경을 취소했습니다.");
+};
+
+/* ============================================================ 화면 종료 (BR-06) */
+
+this.form_onbeforeclose = function (obj, e)
+{
+    if (this.fv_saving) return "저장이 진행 중입니다. 종료하면 결과를 확인할 수 없습니다.";
+    if (this.fn_hasUnsaved()) return "저장하지 않은 변경 사항이 있습니다. 종료하면 변경 내용이 사라집니다.";
+};
+
+/* ============================================================ 저장 (BR-03, 04, 05, 07, 08) */
+
+this.btnSave_onclick = function (obj, e)
+{
+    // T08: 편집 중인 셀 값을 Dataset 에 확정한 뒤 변경 행을 계산한다.
+    if (this.fv_exp) return;
+    if (this.grdProduct.updateToDataset) this.grdProduct.updateToDataset();
+    this.fn_save(this.cboStrategy.value, null);
+};
+
+this.fn_clientValidate = function (rows)
+{
+    var errs = [];
+    for (var i = 0; i < rows.length; i++) {
+        var v = this.ds_product.getColumn(rows[i], "price");
+        var s = (v == null || v === undefined) ? "" : String(v);
+        if (s == "") errs.push((rows[i] + 1) + "행: 가격 필수");
+        else if (!/^[0-9]+$/.test(s)) errs.push((rows[i] + 1) + "행: 양의 정수만 입력");
+        else if (Number(s) < 1 || Number(s) > MAX_PRICE) errs.push((rows[i] + 1) + "행: 1 ~ " + MAX_PRICE + " 범위");
+    }
+    return errs;
+};
+
+this.fn_newRequestId = function ()
+{
+    return "r" + new Date().getTime() + "-" + Math.floor(Math.random() * 1e9);
+};
+
+this.fn_lock = function (locked)
+{
+    this.fv_saving = locked;
+    this.btnSave.set_enable(!locked);
+    this.btnSearch.set_enable(!locked);
+    this.btnCancel.set_enable(!locked);
+    this.btnStatus.set_enable(!locked);
+    this.grdProduct.set_enable(!locked && !this.fv_exp);   // BR-07: 저장 중(및 측정 중) 추가 편집 제한
+};
+
+/**
+ * @param strategy CHANGED | ALL | SINGLE
+ * @param onDone   측정 모드 콜백 (metrics) - 화면 측정에서만 사용
+ */
+this.fn_save = function (strategy, onDone)
+{
+    if (this.fv_saving) return;                       // T07: 진행 중 중복 요청 방지
+    var rows = this.fn_changedRows();
+    if (rows.length == 0 && !this.fv_unknown) {       // T02: 실질 변경 없음 -> 요청 자체를 보내지 않음
+        this.fn_msg("변경된 상품이 없습니다. (원래 값으로 되돌린 행은 저장 대상이 아닙니다)");
+        if (onDone) onDone(null);
+        return;
+    }
+    if (!this.fn_checked(this.chkSkipClient)) {
+        var errs = this.fn_clientValidate(rows);
+        if (errs.length > 0) { this.fn_msg("[입력 오류]\n" + errs.slice(0, 10).join("\n")); if (onDone) onDone(null); return; }
+    }
+    if (this.fv_requestId == null) this.fv_requestId = this.fn_newRequestId();
+
+    this.fv_ctx = {
+        strategy: strategy, rows: rows, idx: 0, onDone: onDone,
+        t0: new Date().getTime(),
+        m: { http_requests: 0, records_sent: 0, body_bytes_server: 0, server_ms_sum: 0, sql_select: 0, sql_update: 0, sql_insert: 0, updated_rows: 0 }
+    };
+    this.fn_lock(true);
+    this.fn_msg("저장 중... (" + strategy + ", " + rows.length + "건)");
+
+    if (strategy == "SINGLE") { this.fn_saveSingleNext(); return; }
+
+    var inDs = strategy == "ALL" ? "input=ds_product:A" : "input=ds_product:U";
+    var url = SVC + (strategy == "ALL" ? "products/save/all" : "products/save/changed");
+    this.fv_ctx.m.http_requests = 1;
+    this.fv_ctx.m.records_sent = strategy == "ALL" ? this.ds_product.getRowCount() : this.fn_countRowType(Dataset.ROWTYPE_UPDATE);
+    this.transaction("saveBatch", url, inDs, "ds_result=ds_result ds_error=ds_error", this.fn_devArgs(0), "fn_callback");
+};
+
+this.fn_countRowType = function (t)
+{
+    var n = 0;
+    for (var i = 0; i < this.ds_product.getRowCount(); i++) if (this.ds_product.getRowType(i) == t) n++;
+    return n;
+};
+
+/**
+ * @param seq       이번 요청 이전에 보낸 행 수 (강제 실패 서수 계산용)
+ * @param productId Baseline A 의 행별 멱등성 키 구성용. 재시도 시 목록 위치가 바뀌어도 키가 같도록 상품코드 사용
+ */
+this.fn_devArgs = function (seq, productId)
+{
+    var a = "requestId=" + nexacro.wrapQuote(productId ? this.fv_requestId + "-" + productId : this.fv_requestId);
+    a += " seq=" + seq;
+    if (this.edtFailAt.value) a += " failAt=" + this.edtFailAt.value;
+    if (this.fn_checked(this.chkDrop)) a += " dropResponse=true";
+    return a;
+};
+
+/** Baseline A: 변경 행을 1건씩 순차 전송. 실패 시 이후 요청 중단. */
+this.fn_saveSingleNext = function ()
+{
+    var c = this.fv_ctx;
+    if (c.idx >= c.rows.length) { this.fn_saveFinished(true, "COMMITTED", c.rows.length + "건 저장 완료 (건별)"); return; }
+    var src = c.rows[c.idx];
+    this.ds_single.clearData();
+    var r = this.ds_single.addRow();
+    this.ds_single.copyRow(r, this.ds_product, src);
+    this.ds_single.applyChange();   // 1행 Dataset 을 NORMAL 상태로 만들어 :A 로 전송
+    c.m.http_requests++;
+    c.m.records_sent++;
+    this.transaction("saveSingle", SVC + "products/save/single", "input=ds_single:A", "ds_result=ds_result",
+        this.fn_devArgs(c.idx, this.ds_product.getColumn(src, "productId")), "fn_callback");
+};
+
+this.fn_accumulate = function ()
+{
+    var m = this.fv_ctx.m, d = this.ds_result;
+    if (d.getRowCount() < 1) return;
+    m.body_bytes_server += Number(d.getColumn(0, "requestBytes") || 0);
+    m.server_ms_sum += Number(d.getColumn(0, "serverMicros") || 0) / 1000;
+    m.sql_select += Number(d.getColumn(0, "sqlSelect") || 0);
+    m.sql_update += Number(d.getColumn(0, "sqlUpdate") || 0);
+    m.sql_insert += Number(d.getColumn(0, "sqlInsert") || 0);
+    m.updated_rows += Number(d.getColumn(0, "updated") || 0);
+};
+
+/** ErrorMsg "TX=<state>|<msg>" 파싱. 접두어가 없으면 서버 응답이 아닌 통신 실패 -> UNKNOWN */
+this.fn_parseError = function (errorMsg)
+{
+    var s = String(errorMsg || "");
+    var m = /^TX=([A-Z_]+)\|([\s\S]*)$/.exec(s);
+    if (m) return { tx: m[1], msg: m[2] };
+    return { tx: "UNKNOWN", msg: s };
+};
+
+this.fn_saveFinished = function (ok, tx, msg, code)
+{
+    var c = this.fv_ctx;
+    var elapsed = new Date().getTime() - c.t0;   // 첫 요청 시작 ~ 최종 응답 확인
+    this.fn_lock(false);
+    if (ok) {
+        this.ds_product.applyChange();   // 성공이 확인된 시점에만 변경 상태 확정 (SPEC 4.3)
+        this.fv_requestId = null;
+        this.fv_unknown = false;
+        this.fv_unknownKey = null;
+        this.fn_msg("[저장 성공] " + msg + " / " + elapsed + "ms");
+        this.fv_keepMsg = this.txtMsg.value;   // 자동 재조회 메시지가 저장 결과를 덮어쓰지 않도록 (BR-07)
+    } else if (tx == "UNKNOWN") {
+        this.fv_unknown = true;          // 같은 requestId 유지 -> 같은 내용 재시도는 중복 반영되지 않음
+        this.fn_msg("[저장 불확실] " + msg + "\n서버 반영 여부를 확인합니다... 수정값은 그대로 유지됩니다.");
+    } else if (code == -104) {
+        // 같은 키의 이전 요청(내용이 다름)이 이미 반영되어 있음 -> 화면이 DB와 다르다
+        this.fv_requestId = null;
+        this.fv_unknown = false;
+        this.fv_unknownKey = null;
+        this.fn_msg("[저장 거부] 이전 저장 요청이 이미 서버에 반영되어 있습니다. 재조회 후 다시 수정하세요.\n" + msg);
+    } else {
+        // 서버가 롤백을 확인 -> 수정값 유지, 값 수정 후 재시도 가능 (BR-05). 키는 유지해도 안전(내용 지문 검사).
+        this.fv_unknown = false;
+        this.fv_unknownKey = null;
+        this.fn_msg("[저장 실패 - " + tx + "] " + msg + "\n입력한 수정값은 유지됩니다. 오류를 수정한 뒤 다시 저장하세요.");
+    }
+    this.fn_refreshCount();
+    this.fv_ctx = null;
+    if (c.onDone) {
+        c.m.total_ms = elapsed;
+        c.m.success = ok ? 1 : 0;
+        c.m.error = ok ? "" : tx + " " + msg.substring(0, 80);
+        c.onDone(c.m);
+        return;
+    }
+    if (ok) this.fn_search(true, true);          // T09: 저장 후 재조회로 화면과 DB 일치 (버전 갱신 포함)
+    else if (tx == "UNKNOWN") this.fn_checkStatus();
+};
+
+/* ============================================================ 상태 확인 (T10) */
+
+this.btnStatus_onclick = function (obj, e)
+{
+    if (this.fv_saving || this.fv_exp) return;
+    this.fn_checkStatus();
+};
+
+this.fn_checkStatus = function ()
+{
+    if (!this.fv_unknownKey) { this.fn_msg("반영 여부가 불확실한 저장 요청이 없습니다."); return; }
+    this.transaction("status", SVC + "products/save/status", "", "ds_status=ds_status",
+        "requestId=" + nexacro.wrapQuote(this.fv_unknownKey), "fn_callback");
+};
+
+/* ============================================================ 콜백 */
+
+this.fn_callback = function (svcID, errorCode, errorMsg)
+{
+    var c = this.fv_ctx;
+    switch (svcID) {
+    case "search":
+        if (errorCode < 0) {
+            if (this.fv_exp) { this.fn_expAbort("조회 실패: " + this.fn_parseError(errorMsg).msg); return; }
+            this.fn_msg("[조회 실패] " + this.fn_parseError(errorMsg).msg + "\n화면의 수정값과 저장 상태는 그대로 유지됩니다.");
+            return;
+        }
+        this.fv_savedIds = {};
+        this.fv_unknown = false;
+        this.fv_unknownKey = null;
+        this.fv_unknownSingle = null;
+        this.fv_requestId = null;
+        this.fn_refreshCount();
+        if (this.fv_exp) { this.fn_expAfterSearch(); return; }
+        this.fn_msg((this.fv_keepMsg ? this.fv_keepMsg + "\n" : "") + "조회 " + this.ds_product.getRowCount() + "건");
+        this.fv_keepMsg = null;
+        break;
+
+    case "saveBatch":
+        if (errorCode >= 0) {
+            this.fn_accumulate();
+            this.fn_saveFinished(true, "COMMITTED", errorMsg);
+        } else {
+            var p = this.fn_parseError(errorMsg);
+            if (p.tx == "UNKNOWN") { this.fv_unknownKey = this.fv_requestId; this.fv_unknownSingle = null; }
+            this.fn_saveFinished(false, p.tx, p.msg, errorCode);
+        }
+        break;
+
+    case "saveSingle":
+        var row = c.rows[c.idx];
+        if (errorCode >= 0) {
+            this.fn_accumulate();
+            this.fn_markSingleSaved(row, String(this.ds_product.getColumn(row, "price")),
+                this.ds_result.getColumn(0, "outcome") != "NO_CHANGE");
+            c.idx++;
+            this.fn_saveSingleNext();
+        } else {
+            var p1 = this.fn_parseError(errorMsg);
+            var pid = this.ds_product.getColumn(row, "productId");
+            if (p1.tx == "UNKNOWN") {
+                this.fv_unknownKey = this.fv_requestId + "-" + pid;
+                this.fv_unknownSingle = { id: pid, price: String(this.ds_product.getColumn(row, "price")) };
+            }
+            this.fn_saveFinished(false, p1.tx, (c.idx) + "건 반영 후 " + (c.idx + 1) + "번째에서 중단 (이미 반영된 " + c.idx + "건은 DB에 남아 있음)\n" + p1.msg, errorCode);
+        }
+        break;
+
+    case "status":
+        if (errorCode < 0) {
+            this.fn_msg("[상태 확인 실패] 서버에 연결할 수 없어 반영 여부를 알 수 없습니다.\n- 수정값은 유지됩니다.\n- [저장]을 다시 누르면 같은 요청번호로 전송되어 중복 반영되지 않습니다.\n- 다른 값을 추가로 수정하기 전에 상태를 먼저 확인하세요.");
+            return;
+        }
+        var st = this.ds_status.getColumn(0, "requestState");
+        var single = this.fv_unknownSingle;
+        this.fv_unknown = false;
+        this.fv_unknownKey = null;
+        this.fv_unknownSingle = null;
+        if (st == "COMMITTED" && single) {
+            // Baseline A: 불확실했던 1건만 반영 확인. 나머지 미전송 수정값은 유지해야 하므로 재조회하지 않는다.
+            this.fn_markSingleSaved(this.ds_product.findRow("productId", single.id), single.price, true);
+            this.fn_msg("[확인] " + single.id + " 은(는) 반영되었습니다. 남은 변경 " + this.fn_changedRows().length + "건은 다시 저장하세요.");
+        } else if (st == "COMMITTED") {
+            this.fv_requestId = null;
+            var msgC = "[확인] 직전 저장은 서버에 반영되었습니다 (" + this.ds_status.getColumn(0, "updated") + "건).";
+            if (this.confirm(msgC + "\n재조회하여 화면을 DB와 맞출까요? (그 사이 추가로 수정한 값이 있다면 사라집니다)")) {
+                this.fn_search(true, true);
+            } else {
+                this.fn_msg(msgC + "\n화면의 버전 정보가 오래되어, 재조회 전에는 저장이 충돌로 거부될 수 있습니다.");
+            }
+        } else {
+            // 확인 시점까지 미반영. 같은 키를 유지하므로 원래 요청이 뒤늦게 처리되더라도 재시도가 중복 반영되지 않는다.
+            this.fn_msg("[확인] 직전 저장은 반영되지 않았습니다. 수정값이 유지되어 있으니 다시 저장할 수 있습니다.");
+        }
+        this.fn_refreshCount();
+        break;
+
+    case "devReset":
+    case "devRestore":
+        if (errorCode < 0) { this.fn_expAbort("초기화 실패: " + errorMsg); return; }
+        this.fn_expSearch();
+        break;
+
+    case "upload":
+        if (errorCode >= 0) {
+            this.ds_measure.clearData();   // 중복 업로드 방지
+            this.fn_msg("측정 결과를 서버에 저장했습니다: " + errorMsg);
+        } else {
+            this.fn_msg("측정 결과 저장 실패: " + errorMsg);
+        }
+        break;
+    }
+};
+
+/**
+ * Baseline A: 1건 커밋 확인. 커밋된 가격을 기억해 이후 재수정을 감지하고, 서버 버전이 1 올랐으므로 화면 버전도 맞춘다.
+ * @param bumped 실제 UPDATE 가 일어났는지 (NO_CHANGE 면 버전 그대로)
+ */
+this.fn_markSingleSaved = function (row, price, bumped)
+{
+    if (row < 0) return;
+    var ds = this.ds_product;
+    this.fv_savedIds[ds.getColumn(row, "productId")] = price;
+    if (bumped) ds.setColumn(row, "version", Number(ds.getColumn(row, "version")) + 1);
+};
+
+/* ============================================================ 상태 진단 (내장 기능 동작 확인용) */
+
+this.btnDiag_onclick = function (obj, e)
+{
+    var ds = this.ds_product, out = [];
+    for (var i = 0; i < ds.getRowCount() && out.length < 20; i++) {
+        var t = ds.getRowType(i);
+        if (t == Dataset.ROWTYPE_NORMAL && String(ds.getColumn(i, "price")) == String(ds.getColumn(i, "orgPrice"))) continue;
+        out.push((i + 1) + "행 " + ds.getColumn(i, "productId") + " rowType=" + t +
+            " price=" + ds.getColumn(i, "price") + " getOrgColumn=" + ds.getOrgColumn(i, "price") +
+            " orgPrice(서버)=" + ds.getColumn(i, "orgPrice"));
+    }
+    this.fn_msg("ROWTYPE NORMAL=" + Dataset.ROWTYPE_NORMAL + " UPDATE=" + Dataset.ROWTYPE_UPDATE +
+        " / 상태가 다른 행 " + out.length + "개\n" + out.join("\n"));
+};
+
+/* ============================================================ 화면 측정 (SPEC 6) */
+
+this.btnExperiment_onclick = function (obj, e)
+{
+    if (this.fv_saving || this.fv_exp) return;
+    if (this.fn_hasUnsaved() && !this.confirm("측정은 DB를 초기화합니다. 화면의 변경 내용이 사라집니다. 계속할까요?")) return;
+    var sr = this.ds_scenario.findRow("code", this.cboScenario.value);
+    var runs = parseInt(this.edtRuns.value, 10) || 30;
+    var warmup = 5;   // SPEC 6 기본값 (워밍업 5, 측정 30)
+    this.fv_exp = {
+        scenario: this.cboScenario.value, n: this.ds_scenario.getColumn(sr, "n"), k: this.ds_scenario.getColumn(sr, "k"),
+        runs: runs, warmup: warmup, round: 0, pos: 0, order: [], seed: 20261130,
+        runId: "screen-" + new Date().getTime(), needReset: true
+    };
+    this.fn_lockExp(true);
+    this.fn_expNextRound();
+};
+
+this.fn_lockExp = function (locked)
+{
+    this.grdProduct.set_enable(!locked);
+    this.btnCancel.set_enable(!locked);
+    this.btnStatus.set_enable(!locked);
+    this.btnExperiment.set_enable(!locked);
+    this.btnSave.set_enable(!locked);
+    this.btnSearch.set_enable(!locked);
+};
+
+/** 결정적 의사난수 (라운드별 전략 순서를 섞어 순서 효과 완화) */
+this.fn_rand = function ()
+{
+    var x = this.fv_exp;
+    x.seed = (x.seed * 1103515245 + 12345) % 2147483648;
+    return x.seed / 2147483648;
+};
+
+this.fn_expNextRound = function ()
+{
+    var x = this.fv_exp;
+    if (x.round >= x.warmup + x.runs) { this.fn_expAbort(null); return; }
+    var o = ["A_single", "B_all", "C_changed"];
+    for (var i = o.length - 1; i > 0; i--) { var j = Math.floor(this.fn_rand() * (i + 1)); var t = o[i]; o[i] = o[j]; o[j] = t; }
+    x.order = o;
+    x.pos = 0;
+    this.fn_expNextIteration();
+};
+
+this.fn_expNextIteration = function ()
+{
+    var x = this.fv_exp;
+    if (x.pos >= x.order.length) { x.round++; this.fn_expNextRound(); return; }
+    this.stcExpState.set_text(x.scenario + " " + (x.round < x.warmup ? "warmup " + (x.round + 1) : "측정 " + (x.round - x.warmup + 1) + "/" + x.runs) + " " + x.order[x.pos]);
+    // 초기화는 측정에서 제외
+    if (x.needReset) {
+        x.needReset = false;
+        this.transaction("devReset", SVC + "dev/reset", "", "", "n=" + x.n, "fn_callback");
+    } else {
+        this.transaction("devRestore", SVC + "dev/restore", "", "", "", "fn_callback");
+    }
+};
+
+this.fn_expSearch = function ()
+{
+    this.fv_cond.name = "";
+    this.fv_cond.category = "";
+    this.fv_savedIds = {};
+    this.fv_unknown = false;
+    this.fv_requestId = null;
+    this.transaction("search", SVC + "products/search", "", "ds_product=ds_product", "", "fn_callback");
+};
+
+this.fn_expAfterSearch = function ()
+{
+    var x = this.fv_exp, ds = this.ds_product;
+    if (ds.getRowCount() != x.n) { this.fn_expAbort("조회 건수 불일치 " + ds.getRowCount()); return; }
+    var step = Math.floor(x.n / x.k);
+    // 서버 벤치마크와 동일한 대상/값: i*(N/K) 번째 행, 가격 +10 (스크립트 편집; Grid 직접 편집과 구분해 기록)
+    for (var i = 0; i < x.k; i++) {
+        var r = i * step;
+        ds.setColumn(r, "price", Number(ds.getColumn(r, "price")) + 10);
+    }
+    var code = { A_single: "SINGLE", B_all: "ALL", C_changed: "CHANGED" }[x.order[x.pos]];
+    var self = this;
+    this.edtFailAt.set_value("");
+    this.chkDrop.set_value(false);
+    this.fn_save(code, function (m) { self.fn_expRecord(m); });
+};
+
+this.fn_expRecord = function (m)
+{
+    var x = this.fv_exp, d = this.ds_measure;
+    if (m) {
+        // 성공 = 저장 성공 응답 + 서버가 보고한 실제 갱신 건수가 K 와 일치 (서버 벤치마크의 DB 검증보다 약한 검증)
+        if (m.success == 1 && m.updated_rows != x.k) { m.success = 0; m.error = "updated " + m.updated_rows + " != K " + x.k; }
+        var r = d.addRow();
+        var measure = x.round >= x.warmup;
+        d.setColumn(r, "run_id", x.runId);
+        d.setColumn(r, "scenario", x.scenario);
+        d.setColumn(r, "loaded_rows", x.n);
+        d.setColumn(r, "modified_rows", x.k);
+        d.setColumn(r, "strategy", x.order[x.pos]);
+        d.setColumn(r, "phase", measure ? "measure" : "warmup");
+        d.setColumn(r, "iteration", measure ? x.round - x.warmup + 1 : x.round + 1);
+        d.setColumn(r, "order_in_round", x.pos);
+        for (var key in m) if (m.hasOwnProperty(key) && d.getColIndex(key) >= 0) d.setColumn(r, key, m[key]);
+    }
+    x.pos++;
+    this.fn_expNextIteration();
+};
+
+this.fn_expAbort = function (err)
+{
+    this.fn_lockExp(false);
+    this.stcExpState.set_text(err ? "중단: " + err : "측정 완료 (" + this.ds_measure.getRowCount() + "행)");
+    this.fv_exp = null;
+    this.fn_refreshCount();
+};
+
+this.btnUpload_onclick = function (obj, e)
+{
+    if (this.ds_measure.getRowCount() == 0) { this.fn_msg("저장할 측정 결과가 없습니다."); return; }
+    this.transaction("upload", SVC + "dev/measurements", "input=ds_measure:A", "", "", "fn_callback");
+};
+]]></Script>
+  </Form>
+</FDL>

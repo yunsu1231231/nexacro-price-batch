@@ -1,0 +1,26 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  datasource:
+    # Project-local MySQL instance (database/localdb.sh, ADR-002). Override with env vars for another DB.
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3307/price_db?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8&connectionTimeZone=Asia/Seoul&useLocalSessionState=true}
+    username: ${DB_USER:price_app}
+    password: ${DB_PASSWORD:price_app_local}   # loopback-only throwaway account created by localdb.sh
+    hikari:
+      maximum-pool-size: 10
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+price:
+  min: 1
+  max: 100000000            # business range for a sale price (BR-08); DB CHECK allows up to 12 digits
+  fault-injection:
+    enabled: false          # only dev/test/bench profiles enable failure injection
+
+logging:
+  level:
+    root: INFO
